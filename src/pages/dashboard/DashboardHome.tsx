@@ -10,6 +10,7 @@ import { ORDER_EXPORT_COLUMNS, reportColumnLabel } from "../../utils/report-colu
 import { toIDR } from "../../utils/money";
 import { useAuth } from "../../store/useAuth";
 import { ALL_BRANCHES, setActiveBranchId, useBranchFilter } from "../../store/useBranch";
+import MultiSelect from "../../components/MultiSelect";
 
 type Gran = "harian" | "mingguan" | "bulanan" | "tahunan";
 type Bucket = { key: string; label: string; cashIn: number; cashOut: number; net: number };
@@ -18,6 +19,16 @@ type Slice = { label: string; value: number; color: string };
 const MON_SHORT = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 const PALETTE = ["#2563EB", "#0A2A66", "#F5A02D", "#16A34A", "#7C3AED", "#0891B2", "#DC2626"];
 const EMPTY_RANGE = "Tidak ada data pada rentang ini.";
+const SERVICE_KEY = "pos-salve:dash-services";
+
+function readServiceIds(): string[] {
+  try {
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(SERVICE_KEY) ?? "[]");
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
 
 function ymd(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -99,7 +110,7 @@ export default function DashboardHome() {
   const [err, setErr] = useState<string>("");
   const [exportOpen, setExportOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [serviceId, setServiceId] = useState<string>("");
+  const [serviceIds, setServiceIds] = useState<string[]>(readServiceIds);
 
   const query = useMemo(() => {
     const effective = canPickBranch ? branchId : String(me?.branch_id ?? "");
@@ -152,7 +163,18 @@ export default function DashboardHome() {
   const mix = data?.category_mix ?? [];
   const mixTotal = mix.reduce((sum, row) => sum + Number(row.amount), 0);
   const serviceMix = data?.service_mix ?? [];
-  const pickedService = serviceMix.find((row) => row.id === serviceId);
+  const pickedServices = serviceMix.filter((row) => serviceIds.includes(row.id));
+  const pickedQty = pickedServices.reduce((sum, row) => sum + Number(row.qty), 0);
+  const pickedAmount = pickedServices.reduce((sum, row) => sum + Number(row.amount), 0);
+
+  function pickServices(ids: string[]) {
+    setServiceIds(ids);
+    try {
+      window.localStorage.setItem(SERVICE_KEY, JSON.stringify(ids));
+    } catch {
+      return;
+    }
+  }
 
   async function runExport(format: "xlsx" | "pdf") {
     setExporting(true);
@@ -331,24 +353,42 @@ export default function DashboardHome() {
       </div>
 
       <div style={{ marginTop: 20 }}>
-        <label htmlFor="dashService" style={{ marginBottom: 8 }}>
-          Mix per Treatment
-        </label>
-        <select
-          id="dashService"
-          value={pickedService ? serviceId : ""}
-          onChange={(e) => setServiceId(e.target.value)}
-          disabled={serviceMix.length === 0}
-        >
-          <option value="">{serviceMix.length === 0 ? EMPTY_RANGE : "Pilih treatment"}</option>
-          {serviceMix.map((row) => (
-            <option key={row.id} value={row.id}>
-              {row.name} &middot; {row.category}
-            </option>
-          ))}
-        </select>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 }}>
+          <label>Mix per Treatment</label>
+          {serviceMix.length > 0 ? (
+            <div style={{ display: "flex", gap: 6 }}>
+              <button
+                type="button"
+                className="btn ghost sm"
+                disabled={pickedServices.length === serviceMix.length}
+                onClick={() => pickServices(serviceMix.map((row) => row.id))}
+              >
+                Pilih semua
+              </button>
+              <button
+                type="button"
+                className="btn ghost sm"
+                disabled={serviceIds.length === 0}
+                onClick={() => pickServices([])}
+              >
+                Hapus semua
+              </button>
+            </div>
+          ) : null}
+        </div>
 
-        {pickedService ? (
+        {serviceMix.length === 0 ? (
+          <div className="mini">{EMPTY_RANGE}</div>
+        ) : (
+          <MultiSelect
+            options={serviceMix.map((row) => ({ id: row.id, label: `${row.name} \u00B7 ${row.category}` }))}
+            value={serviceIds}
+            onChange={pickServices}
+            placeholder="Cari & pilih treatment..."
+          />
+        )}
+
+        {pickedServices.length > 0 ? (
           <div className="tbl-wrap" style={{ marginTop: 8 }}>
             <table>
               <thead>
@@ -359,17 +399,32 @@ export default function DashboardHome() {
                 </tr>
               </thead>
               <tbody>
-                <tr>
-                  <td data-label="Treatment">
-                    <b>{pickedService.name}</b>
-                  </td>
-                  <td className="num" data-label="Qty">
-                    {decimal(Number(pickedService.qty))}
-                  </td>
-                  <td className="num mono" data-label="Pendapatan">
-                    {toIDR(Number(pickedService.amount))}
-                  </td>
-                </tr>
+                {pickedServices.map((row) => (
+                  <tr key={row.id}>
+                    <td data-label="Treatment">
+                      <b>{row.name}</b> &middot; {row.category}
+                    </td>
+                    <td className="num" data-label="Qty">
+                      {decimal(Number(row.qty))}
+                    </td>
+                    <td className="num mono" data-label="Pendapatan">
+                      {toIDR(Number(row.amount))}
+                    </td>
+                  </tr>
+                ))}
+                {pickedServices.length > 1 ? (
+                  <tr>
+                    <td data-label="Treatment">
+                      <b>Total</b>
+                    </td>
+                    <td className="num" data-label="Qty">
+                      <b>{decimal(pickedQty)}</b>
+                    </td>
+                    <td className="num mono" data-label="Pendapatan">
+                      <b>{toIDR(pickedAmount)}</b>
+                    </td>
+                  </tr>
+                ) : null}
               </tbody>
             </table>
           </div>
