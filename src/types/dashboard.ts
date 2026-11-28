@@ -17,6 +17,14 @@ export interface CategoryMixRow {
   amount: number;
 }
 
+export interface ServiceMixRow {
+  id: string;
+  name: string;
+  category: string;
+  qty: number;
+  amount: number;
+}
+
 export interface DashboardSummary {
   revenue_recognized: number;
   unearned_revenue: number;
@@ -28,10 +36,11 @@ export interface DashboardSummary {
   customers_new: number;
   customers_returning: number;
   category_mix: CategoryMixRow[];
+  service_mix: ServiceMixRow[];
 }
 
 export interface DashboardSummaryMeta {
   from: string;
   to: string;
-  branch_id?: string | null; // UUID cabang atau null/undefined = semua
+  branch_id?: string | null;
 }

@@ -9,6 +9,7 @@ import { downloadXlsx, printPdf } from "../../utils/export-table";
 import { ORDER_EXPORT_COLUMNS, reportColumnLabel } from "../../utils/report-columns";
 import { toIDR } from "../../utils/money";
 import { useAuth } from "../../store/useAuth";
+import { ALL_BRANCHES, setActiveBranchId, useBranchFilter } from "../../store/useBranch";
 
 type Gran = "harian" | "mingguan" | "bulanan" | "tahunan";
 type Bucket = { key: string; label: string; cashIn: number; cashOut: number; net: number };
@@ -85,11 +86,9 @@ function decimal(value: number): string {
 export default function DashboardHome() {
   const me = useAuth.user;
   const canPickBranch = (me?.branches.length ?? 0) > 1;
+  const branchId = useBranchFilter();
 
   const [branchList, setBranchList] = useState<Branch[]>([]);
-  const [branchId, setBranchId] = useState<string>(() =>
-    !canPickBranch && me?.branch_id ? String(me.branch_id) : "",
-  );
   const [from, setFrom] = useState<string>(firstDayThisMonth());
   const [to, setTo] = useState<string>(today());
   const [gran, setGran] = useState<Gran>("harian");
@@ -100,6 +99,7 @@ export default function DashboardHome() {
   const [err, setErr] = useState<string>("");
   const [exportOpen, setExportOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [serviceId, setServiceId] = useState<string>("");
 
   const query = useMemo(() => {
     const effective = canPickBranch ? branchId : String(me?.branch_id ?? "");
@@ -151,6 +151,8 @@ export default function DashboardHome() {
 
   const mix = data?.category_mix ?? [];
   const mixTotal = mix.reduce((sum, row) => sum + Number(row.amount), 0);
+  const serviceMix = data?.service_mix ?? [];
+  const pickedService = serviceMix.find((row) => row.id === serviceId);
 
   async function runExport(format: "xlsx" | "pdf") {
     setExporting(true);
@@ -201,7 +203,11 @@ export default function DashboardHome() {
         {canPickBranch ? (
           <div className="f">
             <label htmlFor="dashBranch">Outlet</label>
-            <select id="dashBranch" value={branchId} onChange={(e) => setBranchId(e.target.value)}>
+            <select
+              id="dashBranch"
+              value={branchId}
+              onChange={(e) => setActiveBranchId(e.target.value || ALL_BRANCHES)}
+            >
               <option value="">Semua Outlet</option>
               {branchList.map((branch) => (
                 <option key={branch.id} value={String(branch.id)}>
@@ -322,6 +328,52 @@ export default function DashboardHome() {
             </tbody>
           </table>
         </div>
+      </div>
+
+      <div style={{ marginTop: 20 }}>
+        <label htmlFor="dashService" style={{ marginBottom: 8 }}>
+          Mix per Treatment
+        </label>
+        <select
+          id="dashService"
+          value={pickedService ? serviceId : ""}
+          onChange={(e) => setServiceId(e.target.value)}
+          disabled={serviceMix.length === 0}
+        >
+          <option value="">{serviceMix.length === 0 ? EMPTY_RANGE : "Pilih treatment"}</option>
+          {serviceMix.map((row) => (
+            <option key={row.id} value={row.id}>
+              {row.name} &middot; {row.category}
+            </option>
+          ))}
+        </select>
+
+        {pickedService ? (
+          <div className="tbl-wrap" style={{ marginTop: 8 }}>
+            <table>
+              <thead>
+                <tr>
+                  <th>Treatment</th>
+                  <th className="num">Qty</th>
+                  <th className="num">Pendapatan</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td data-label="Treatment">
+                    <b>{pickedService.name}</b>
+                  </td>
+                  <td className="num" data-label="Qty">
+                    {decimal(Number(pickedService.qty))}
+                  </td>
+                  <td className="num mono" data-label="Pendapatan">
+                    {toIDR(Number(pickedService.amount))}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        ) : null}
       </div>
 
       <div className="mini" style={{ marginTop: 16 }}>

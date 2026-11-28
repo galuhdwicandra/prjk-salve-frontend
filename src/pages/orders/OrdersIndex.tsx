@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { getErrorMessage } from '../../api/client';
 import { bulkVoidOrders, deleteOrder, listOrders } from '../../api/orders';
 import DateRangePicker from '../../components/DateRangePicker';
@@ -53,6 +53,7 @@ function processChip(destination: Order['processing_destination']): { label: str
 
 export default function OrdersIndex() {
   const user = useSyncExternalStore(useAuth.subscribe, () => useAuth.user);
+  const navigate = useNavigate();
   const canVoid = useIsManager();
   const isSuperadmin = (user?.roles ?? []).includes('Superadmin');
   const columns = isSuperadmin ? 10 : 9;
@@ -525,8 +526,8 @@ export default function OrdersIndex() {
                   const due = Number(order.due_amount);
 
                   return (
-                    <tr key={order.id} className="rowc">
-                      <td className="dt-check">
+                    <tr key={order.id} className="rowc" onClick={() => navigate(`/orders/${order.id}`)}>
+                      <td className="dt-check" onClick={(e) => e.stopPropagation()}>
                         <input
                           type="checkbox"
                           checked={selected.includes(String(order.id))}
@@ -542,7 +543,7 @@ export default function OrdersIndex() {
                       </td>
                       <td data-label="Tanggal">{fmtDate(order.received_at)}</td>
                       <td data-label="No. Receipt">
-                        <Link className="lnk" to={`/orders/${order.id}`}>
+                        <Link className="lnk" to={`/orders/${order.id}`} onClick={(e) => e.stopPropagation()}>
                           {order.invoice_no ?? order.number}
                         </Link>
                       </td>
@@ -562,7 +563,7 @@ export default function OrdersIndex() {
                       <td className="num" data-label="Outstanding">{due > 0 ? rp(due) : '\u2014'}</td>
                       <td data-label="Outlet">{outletCodes.get(String(order.branch_id)) ?? '\u2014'}</td>
                       {isSuperadmin ? (
-                        <td data-label="Aksi">
+                        <td data-label="Aksi" onClick={(e) => e.stopPropagation()}>
                           {canDelete(order) ? (
                             <button
                               type="button"

@@ -3,6 +3,8 @@ import { useAuth } from './useAuth';
 
 const KEY = 'pos-salve:branch';
 
+export const ALL_BRANCHES = 'ALL';
+
 const subscribers = new Set<() => void>();
 
 function read(): string {
@@ -49,4 +51,12 @@ export function setActiveBranchId(id: string): void {
 
 export function useActiveBranchId(): string {
     return useSyncExternalStore(subscribe, snapshot, snapshot);
+}
+
+function filterSnapshot(): string {
+    return current === ALL_BRANCHES ? '' : snapshot();
+}
+
+export function useBranchFilter(): string {
+    return useSyncExternalStore(subscribe, filterSnapshot, filterSnapshot);
 }

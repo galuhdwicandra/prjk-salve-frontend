@@ -47,6 +47,4 @@ Response format:
 6. Verification commands that I can run myself — do not run them.
 ==============================
 [STORY]
-1. Problem : Detail transaksi dari kas & bank belum nyambung langsung ke receiptnya masing2
-
-Referensi : bisa cek demo di craft
+1. di halaman dashboard, di bawah "Mix per Kategori" ingin ditambahkan dropdown pilihan treatment, jadi ketika treatment nya di pilih muncul nama treatment, jumlah qty, jumlah harga. apakah anda bisa memberikan rekomendasikan baiknya gimana?
