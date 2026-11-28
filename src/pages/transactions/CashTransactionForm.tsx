@@ -56,6 +56,7 @@ export default function CashTransactionForm() {
   const [saving, setSaving] = useState(false);
   const [contactModal, setContactModal] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(editingId !== null);
 
   const isIn = kind === 'IN';
   const title = isIn ? 'Uang Masuk' : 'Uang Keluar';
@@ -82,6 +83,7 @@ export default function CashTransactionForm() {
   useEffect(() => {
     if (!editingId) return;
 
+    setLoading(true);
     void getCashTransaction(editingId)
       .then((res) => {
         const row = res.data;
@@ -101,7 +103,8 @@ export default function CashTransactionForm() {
           })),
         );
       })
-      .catch((err) => setError(getErrorMessage(err, 'Gagal memuat transaksi')));
+      .catch((err) => setError(getErrorMessage(err, 'Gagal memuat transaksi')))
+      .finally(() => setLoading(false));
   }, [editingId]);
 
   const accountOptions = useMemo<ComboOption[]>(
@@ -191,6 +194,15 @@ export default function CashTransactionForm() {
     } finally {
       setSaving(false);
     }
+  }
+
+  if (loading) {
+    return (
+      <div className="loading-inline" role="status" aria-live="polite">
+        <span className="spinner" aria-hidden="true"></span>
+        <span className="loading-text">Memuat{'\u2026'}</span>
+      </div>
+    );
   }
 
   return (

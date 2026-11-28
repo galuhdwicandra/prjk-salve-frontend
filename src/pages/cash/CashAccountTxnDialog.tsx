@@ -26,12 +26,12 @@ function sourceLink(row: AccountingLedgerRow): string | null {
     case 'manual':
     case 'transfer':
       return `/accounting/journals/${row.journal_entry_id}`;
-    case 'expense':
-      return row.source_id ? `/expenses/${row.source_id}/edit` : null;
+    case 'cash_transaction':
+      return row.source_id ? `/transactions/${row.source_id}/edit` : null;
     case 'payment':
     case 'receivable':
     case 'order_discount':
-      return row.source_no ? `/orders?q=${encodeURIComponent(row.source_no)}` : null;
+      return row.order_id ? `/orders/${row.order_id}` : null;
     default:
       return null;
   }

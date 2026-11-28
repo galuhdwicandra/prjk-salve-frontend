@@ -210,6 +210,7 @@ export type AccountingLedgerRow = {
   source_type: string | null;
   source_id: string | null;
   source_no: string | null;
+  order_id?: string | null;
   branch?: BranchMini | null;
   description: string | null;
   debit: string | number;

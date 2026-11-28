@@ -47,5 +47,6 @@ Response format:
 6. Verification commands that I can run myself — do not run them.
 ==============================
 [STORY]
-1. lihat semua gambar yang ada di file frontend/docs_foto/
-setiap klik simpan order kenapa selalu loading lama di production, dan ketika di refresh muncul tulisan 1 order di tahan
+1. Problem : Detail transaksi dari kas & bank belum nyambung langsung ke receiptnya masing2
+
+Referensi : bisa cek demo di craft
